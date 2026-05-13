@@ -1,0 +1,423 @@
+# =========================================================
+# SISTEMA INTEGRAL DE GESTIÓN DE CLIENTES Y RESERVAS
+# Programación Orientada a Objetos + Manejo de Excepciones
+# =========================================================
+
+from abc import ABC, abstractmethod
+from datetime import datetime
+
+
+# =========================================================
+# ARCHIVO DE LOGS
+# =========================================================
+
+def registrar_log(mensaje):
+    with open("log.txt", "a", encoding="utf-8") as archivo:
+        archivo.write(f"{datetime.now()} - {mensaje}\n")
+
+
+# =========================================================
+# EXCEPCIONES PERSONALIZADAS
+# =========================================================
+
+class ClienteError(Exception):
+    pass
+
+
+class ServicioError(Exception):
+    pass
+
+
+class ReservaError(Exception):
+    pass
+
+
+# =========================================================
+# CLASE ABSTRACTA ENTIDAD
+# =========================================================
+
+class Entidad(ABC):
+
+    @abstractmethod
+    def mostrar_info(self):
+        pass
+
+
+# =========================================================
+# CLASE CLIENTE
+# =========================================================
+
+class Cliente(Entidad):
+
+    def __init__(self, nombre, edad, correo):
+        self.set_nombre(nombre)
+        self.set_edad(edad)
+        self.set_correo(correo)
+
+    # Encapsulación
+    def set_nombre(self, nombre):
+        if nombre.strip() == "":
+            raise ClienteError("El nombre no puede estar vacío")
+        self.__nombre = nombre
+
+    def set_edad(self, edad):
+        if edad <= 0:
+            raise ClienteError("La edad debe ser mayor que 0")
+        self.__edad = edad
+
+    def set_correo(self, correo):
+        if "@" not in correo:
+            raise ClienteError("Correo inválido")
+        self.__correo = correo
+
+    def get_nombre(self):
+        return self.__nombre
+
+    def get_edad(self):
+        return self.__edad
+
+    def get_correo(self):
+        return self.__correo
+
+    def mostrar_info(self):
+        return (
+            f"Nombre: {self.__nombre}\n"
+            f"Edad: {self.__edad}\n"
+            f"Correo: {self.__correo}"
+        )
+
+
+# =========================================================
+# CLASE ABSTRACTA SERVICIO
+# =========================================================
+
+class Servicio(ABC):
+
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+    @abstractmethod
+    def calcular_costo(self):
+        pass
+
+    @abstractmethod
+    def descripcion(self):
+        pass
+
+
+# =========================================================
+# SERVICIO RESERVA DE SALA
+# =========================================================
+
+class ReservaSala(Servicio):
+
+    def __init__(self, horas):
+        super().__init__("Reserva de Sala")
+
+        if horas <= 0:
+            raise ServicioError("Las horas deben ser mayores a 0")
+
+        self.horas = horas
+
+    def calcular_costo(self):
+        return self.horas * 50000
+
+    def descripcion(self):
+        return f"Reserva de sala por {self.horas} horas"
+
+
+# =========================================================
+# SERVICIO ALQUILER DE EQUIPOS
+# =========================================================
+
+class AlquilerEquipo(Servicio):
+
+    def __init__(self, dias):
+        super().__init__("Alquiler de Equipos")
+
+        if dias <= 0:
+            raise ServicioError("Los días deben ser mayores a 0")
+
+        self.dias = dias
+
+    def calcular_costo(self):
+        return self.dias * 30000
+
+    def descripcion(self):
+        return f"Alquiler de equipos por {self.dias} días"
+
+
+# =========================================================
+# SERVICIO ASESORÍA
+# =========================================================
+
+class Asesoria(Servicio):
+
+    def __init__(self, horas):
+        super().__init__("Asesoría Especializada")
+
+        if horas <= 0:
+            raise ServicioError("Las horas deben ser mayores a 0")
+
+        self.horas = horas
+
+    def calcular_costo(self):
+        return self.horas * 80000
+
+    def descripcion(self):
+        return f"Asesoría especializada por {self.horas} horas"
+
+
+# =========================================================
+# CLASE RESERVA
+# =========================================================
+
+class Reserva:
+
+    def __init__(self, cliente, servicio):
+        self.cliente = cliente
+        self.servicio = servicio
+        self.estado = "Pendiente"
+
+    def confirmar(self):
+
+        try:
+            costo = self.servicio.calcular_costo()
+
+            if costo <= 0:
+                raise ReservaError("Costo inválido")
+
+            self.estado = "Confirmada"
+
+            return (
+                "\n===== RESERVA CONFIRMADA =====\n"
+                f"Cliente: {self.cliente.get_nombre()}\n"
+                f"Servicio: {self.servicio.nombre}\n"
+                f"Descripción: {self.servicio.descripcion()}\n"
+                f"Costo: ${costo}\n"
+                f"Estado: {self.estado}\n"
+            )
+
+        except Exception as e:
+            registrar_log(f"Error al confirmar reserva: {e}")
+            return "Error al confirmar reserva"
+
+    def cancelar(self):
+        self.estado = "Cancelada"
+        return "Reserva cancelada"
+
+
+# =========================================================
+# LISTAS DEL SISTEMA
+# =========================================================
+
+clientes = []
+reservas = []
+
+
+# =========================================================
+# MENÚ PRINCIPAL
+# =========================================================
+
+def menu():
+
+    while True:
+
+        print("\n===================================")
+        print(" SISTEMA SOFTWARE FJ ")
+        print("===================================")
+        print("1. Registrar cliente")
+        print("2. Crear reserva")
+        print("3. Ver clientes")
+        print("4. Ver reservas")
+        print("5. Salir")
+
+        opcion = input("Seleccione una opción: ")
+
+        # =================================================
+        # REGISTRAR CLIENTE
+        # =================================================
+
+        if opcion == "1":
+
+            try:
+
+                nombre = input("Ingrese el nombre: ")
+                edad = int(input("Ingrese la edad: "))
+                correo = input("Ingrese el correo: ")
+
+                cliente = Cliente(nombre, edad, correo)
+
+                clientes.append(cliente)
+
+                print("\nCliente registrado correctamente")
+
+            except ValueError:
+                print("La edad debe ser numérica")
+                registrar_log("Edad ingresada inválida")
+
+            except ClienteError as e:
+                print(f"Error: {e}")
+                registrar_log(e)
+
+            except Exception as e:
+                print(f"Error inesperado: {e}")
+                registrar_log(e)
+
+        # =================================================
+        # CREAR RESERVA
+        # =================================================
+
+        elif opcion == "2":
+
+            try:
+
+                if len(clientes) == 0:
+                    raise ReservaError("No hay clientes registrados")
+
+                print("\nCLIENTES DISPONIBLES")
+
+                for i, cliente in enumerate(clientes):
+                    print(f"{i + 1}. {cliente.get_nombre()}")
+
+                indice = int(input("Seleccione cliente: ")) - 1
+
+                cliente = clientes[indice]
+
+                print("\nTIPOS DE SERVICIO")
+                print("1. Reserva de Sala")
+                print("2. Alquiler de Equipos")
+                print("3. Asesoría Especializada")
+
+                tipo = input("Seleccione servicio: ")
+
+                # =========================================
+                # RESERVA DE SALA
+                # =========================================
+
+                if tipo == "1":
+
+                    horas = int(input("Ingrese horas: "))
+                    servicio = ReservaSala(horas)
+
+                # =========================================
+                # ALQUILER EQUIPO
+                # =========================================
+
+                elif tipo == "2":
+
+                    dias = int(input("Ingrese días: "))
+                    servicio = AlquilerEquipo(dias)
+
+                # =========================================
+                # ASESORÍA
+                # =========================================
+
+                elif tipo == "3":
+
+                    horas = int(input("Ingrese horas: "))
+                    servicio = Asesoria(horas)
+
+                else:
+                    raise ServicioError("Servicio inválido")
+
+                reserva = Reserva(cliente, servicio)
+
+                reservas.append(reserva)
+
+                print(reserva.confirmar())
+
+            except IndexError:
+                print("Cliente no válido")
+                registrar_log("Cliente seleccionado incorrectamente")
+
+            except ValueError:
+                print("Debe ingresar valores numéricos válidos")
+                registrar_log("Valor numérico inválido")
+
+            except (ServicioError, ReservaError) as e:
+                print(f"Error: {e}")
+                registrar_log(e)
+
+            except Exception as e:
+                print(f"Error inesperado: {e}")
+                registrar_log(e)
+
+        # =================================================
+        # MOSTRAR CLIENTES
+        # =================================================
+
+        elif opcion == "3":
+
+            try:
+
+                if len(clientes) == 0:
+                    print("\nNo hay clientes registrados")
+
+                else:
+
+                    print("\n===== LISTA DE CLIENTES =====")
+
+                    for cliente in clientes:
+                        print(cliente.mostrar_info())
+                        print("-----------------------------")
+
+            except Exception as e:
+                print(f"Error: {e}")
+                registrar_log(e)
+
+        # =================================================
+        # MOSTRAR RESERVAS
+        # =================================================
+
+        elif opcion == "4":
+
+            try:
+
+                if len(reservas) == 0:
+                    print("\nNo hay reservas registradas")
+
+                else:
+
+                    print("\n===== LISTA DE RESERVAS =====")
+
+                    for reserva in reservas:
+
+                        print(f"Cliente: {reserva.cliente.get_nombre()}")
+                        print(f"Servicio: {reserva.servicio.nombre}")
+                        print(f"Estado: {reserva.estado}")
+                        print(
+                            f"Costo: ${reserva.servicio.calcular_costo()}"
+                        )
+                        print("--------------------------------")
+
+            except Exception as e:
+                print(f"Error: {e}")
+                registrar_log(e)
+
+        # =================================================
+        # SALIR
+        # =================================================
+
+        elif opcion == "5":
+
+            print("\nGracias por usar el sistema")
+            break
+
+        else:
+            print("Opción inválida")
+
+
+# =========================================================
+# EJECUCIÓN DEL SISTEMA
+# =========================================================
+
+try:
+    menu()
+
+except Exception as e:
+    print(f"Error crítico: {e}")
+    registrar_log(f"Error crítico: {e}")
+
+finally:
+    print("\nSistema finalizado correctamente")
